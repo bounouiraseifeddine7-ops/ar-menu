@@ -94,6 +94,8 @@ model-viewer{width:100%;height:100%;--poster-color:transparent}
 details{border:1px solid var(--line);border-radius:14px;padding:10px 12px}
 summary{cursor:pointer;font-weight:700}
 #addForm{display:flex;flex-direction:column;gap:8px;margin-top:10px}
+.publish{position:sticky;bottom:0;background:var(--card);padding:8px 0;display:flex;flex-direction:column;gap:8px}
+.a-item > label,.a-item details label{margin-top:8px}
 .danger{color:#b91c1c;font-size:.85rem;align-self:start}
 @media (prefers-reduced-motion:reduce){.fallback img{animation:none}}
 </style>
@@ -160,36 +162,33 @@ summary{cursor:pointer;font-weight:700}
 <dialog id="adminDlg">
   <div class="d-head"><h2>إدارة القائمة</h2><button class="close" data-close aria-label="إغلاق">✕</button></div>
   <div class="d-body">
-    <div class="note">«حفظ» = معاينة على هاتفك فقط. «نشر للجميع» = يظهر لكل الزبائن خلال دقيقة أو دقيقتين.</div>
+    <div class="note">اضغط على الطبق، عدّله، ثم «حفظ ونشر».</div>
+    <div id="adminList" class="d-body" style="padding:0"></div>
     <details>
-      <summary>➕ إضافة عنصر جديد</summary>
+      <summary>➕ إضافة طبق</summary>
       <form id="addForm">
-        <input class="field" name="name" placeholder="الاسم *" required>
-        <input class="field" name="category" placeholder="التصنيف *" required>
+        <input class="field" name="name" placeholder="اسم الطبق *" required>
+        <input class="field" name="category" placeholder="التصنيف (مثل: حلويات) *" required>
         <input class="field" name="price" type="number" min="0" step="any" inputmode="decimal" placeholder="السعر *" required>
         <textarea class="field" name="description" rows="2" placeholder="الوصف"></textarea>
-        <input class="field" name="image" dir="ltr" placeholder="رابط الصورة">
-        <input class="field" name="glbUrl" dir="ltr" placeholder="رابط GLB">
-        <input class="field" name="usdzUrl" dir="ltr" placeholder="رابط USDZ">
-        <input class="field" name="video" dir="ltr" placeholder="رابط الفيديو">
         <button class="btn btn-main" type="submit">إضافة</button>
       </form>
     </details>
-    <div id="adminList" class="d-body" style="padding:0"></div>
-    <div class="note" id="adminNote"></div>
-    <details>
-      <summary>🔑 مفتاح النشر</summary>
-      <input class="field" id="token" type="password" dir="ltr" autocomplete="off" placeholder="github_pat_...">
-      <p class="desc">مفتاح GitHub خاص بهذا المستودع فقط. يُحفظ في هذا الهاتف، فلا تكتبه في جهاز غيرك.</p>
-      <button class="danger" id="forgetBtn">نسيان المفتاح</button>
-    </details>
-    <button class="btn btn-wa" id="publishBtn">🚀 نشر للجميع</button>
-    <div class="actions">
-      <button class="btn btn-main" id="saveBtn">حفظ التعديلات</button>
-      <button class="btn btn-soft" id="exportBtn">تصدير JSON</button>
+    <div class="publish">
+      <div class="note" id="adminNote"></div>
+      <button class="btn btn-wa" id="publishBtn">✅ حفظ ونشر</button>
     </div>
-    <textarea class="field" id="exportBox" rows="8" dir="ltr" readonly hidden></textarea>
-    <button class="danger" id="resetBtn">التراجع إلى القائمة المنشورة</button>
+    <details>
+      <summary>⚙️ إعدادات المطوّر</summary>
+      <input class="field" id="token" type="password" dir="ltr" autocomplete="off" placeholder="مفتاح النشر github_pat_...">
+      <button class="danger" id="forgetBtn">نسيان المفتاح</button>
+      <div class="actions">
+        <button class="btn btn-soft" id="saveBtn">معاينة فقط</button>
+        <button class="btn btn-soft" id="exportBtn">تصدير JSON</button>
+      </div>
+      <textarea class="field" id="exportBox" rows="8" dir="ltr" readonly hidden></textarea>
+      <button class="danger" id="resetBtn">التراجع إلى القائمة المنشورة</button>
+    </details>
   </div>
 </dialog>
 
@@ -476,25 +475,55 @@ $("#videoDlg").addEventListener("close", () => { const v = $("#video"); v.onerro
 
 /* ---------- لوحة الإدارة ---------- */
 function renderAdmin(){
+  const open = [...document.querySelectorAll("#adminList > details[open]")].map(d => d.dataset.n);
+  const field = (label, f, v) => `<label>${label}<input class="field" dir="ltr" data-f="${f}" value="${esc(v)}"></label>`;
   $("#adminList").innerHTML = draft.map((i, n) => `
-    <div class="a-item" data-n="${n}">
-      <b>${esc(i.name)}</b>
-      <label>اسم الطبق<input class="field" data-f="name" value="${esc(i.name)}"></label>
-      <label>التصنيف<input class="field" data-f="category" value="${esc(i.category)}"></label>
-      <label>الوصف<textarea class="field" rows="2" data-f="description">${esc(i.description)}</textarea></label>
-      <label>رابط الصورة<input class="field" dir="ltr" data-f="image" value="${esc(i.image)}"></label>
+    <details class="a-item" data-n="${n}" ${open.includes(String(n)) ? "open" : ""}>
+      <summary>${esc(i.name)} — ${esc(money(i.price || 0, i.currency))}${i.available ? "" : " (غير متوفر)"}</summary>
       <label>السعر (${esc(i.currency)})<input class="field" type="number" min="0" step="any" inputmode="decimal" data-f="price" value="${esc(i.price)}"></label>
-      <label>رابط GLB<input class="field" dir="ltr" data-f="glbUrl" value="${esc(i.glbUrl)}"></label>
-      <label>رابط USDZ<input class="field" dir="ltr" data-f="usdzUrl" value="${esc(i.usdzUrl)}"></label>
-      <label>رابط الفيديو<input class="field" dir="ltr" data-f="video" value="${esc(i.video)}"></label>
-      <label>📷 رفع صورة<input class="field" type="file" accept="image/*" data-up="image"></label>
-      <label>🎬 تصوير أو رفع فيديو<input class="field" type="file" accept="video/mp4,video/webm,video/*" data-up="video"></label>
-      <label>🧊 رفع نموذج GLB<input class="field" type="file" accept=".glb" data-up="glbUrl"></label>
       <label class="check"><input type="checkbox" data-f="available" ${i.available ? "checked" : ""}> متوفر</label>
-      <button class="danger" data-del="${n}">حذف العنصر</button>
-    </div>`).join("");
+      <label>اسم الطبق<input class="field" data-f="name" value="${esc(i.name)}"></label>
+      <label>📷 صورة الطبق<input class="field" type="file" accept="image/*" data-up="image"></label>
+      <label>🧊 ملف 3D (GLB) ${i.glbUrl ? "✅ موجود" : ""}<input class="field" type="file" accept=".glb" data-up="glbUrl"></label>
+      <details>
+        <summary>خيارات متقدمة</summary>
+        <label>التصنيف<input class="field" data-f="category" value="${esc(i.category)}"></label>
+        <label>الوصف<textarea class="field" rows="2" data-f="description">${esc(i.description)}</textarea></label>
+        ${field("رابط الصورة", "image", i.image)}
+        ${field("رابط GLB", "glbUrl", i.glbUrl)}
+        ${field("رابط USDZ", "usdzUrl", i.usdzUrl)}
+        ${field("رابط فيديو للعرض", "video", i.video)}
+        <label>رفع فيديو للعرض<input class="field" type="file" accept="video/*" data-up="video"></label>
+        <button class="danger" data-del="${n}">حذف الطبق</button>
+      </details>
+    </details>`).join("");
 }
 
+function refresh(){ renderCats(); renderGrid(); renderCart(); }
+
+function commit(){
+  if (draft.some(i => !Number.isFinite(i.price) || i.price < 0)){
+    note("تأكد من أن كل الأسعار أرقام صحيحة.");
+    return false;
+  }
+  if (draft.some(i => !i.name || !i.category)){
+    note("اسم الطبق والتصنيف مطلوبان لكل عنصر.");
+    return false;
+  }
+  items = clone(draft);
+  const ok = store.set(STORE_KEY, items);
+  note(ok ? "✅ تم الحفظ على هذا الهاتف. اضغط «حفظ ونشر» ليراه الزبائن." : "المتصفح يمنع الحفظ. اضغط «حفظ ونشر» مباشرة.");
+  refresh();
+  return true;
+}
+
+$("#adminBtn").onclick = () => {
+  draft = clone(items);
+  renderAdmin();
+  $("#adminNote").textContent = "";
+  $("#exportBox").hidden = true;
+  $("#adminDlg").showModal();
+};
 /* ---------- النشر والرفع عبر GitHub ---------- */
 const note = m => { $("#adminNote").textContent = m; $("#adminNote").scrollIntoView({ block: "nearest" }); };
 
@@ -507,7 +536,7 @@ const toBase64 = blob => new Promise((ok, fail) => {
 
 async function gh(path, options = {}){
   const token = $("#token").value.trim();
-  if (!token) throw new Error("أدخل مفتاح النشر أولاً (🔑).");
+  if (!token) throw new Error("أدخل مفتاح النشر أولاً (من ⚙️ إعدادات المطوّر).");
   const { owner, repo } = SHOP.github;
   const r = await fetch(`https://api.github.com/repos/${owner}/${repo}/contents/${path}`, {
     ...options,
@@ -549,6 +578,7 @@ $("#forgetBtn").onclick = () => {
 
 $("#publishBtn").onclick = () => task(async () => {
   if (!commit()) return;
+  renderAdmin();
   note("⏳ جارٍ النشر...");
   const data = clone(items);
   await putFile("menu.json", new Blob([JSON.stringify(data, null, 2)]));
@@ -569,35 +599,9 @@ $("#adminList").addEventListener("change", e => {
     await putFile(path, file);
     item[field] = path;
     renderAdmin();
-    note("✅ رُفع الملف. اضغط «نشر للجميع» ليظهر في القائمة.");
+    note("✅ رُفع الملف. اضغط «حفظ ونشر» ليظهر للزبائن.");
   });
 });
-
-function refresh(){ renderCats(); renderGrid(); renderCart(); }
-
-function commit(){
-  if (draft.some(i => !Number.isFinite(i.price) || i.price < 0)){
-    $("#adminNote").textContent = "تأكد من أن كل الأسعار أرقام صحيحة.";
-    return false;
-  }
-  if (draft.some(i => !i.name || !i.category)){
-    $("#adminNote").textContent = "اسم الطبق والتصنيف مطلوبان لكل عنصر.";
-    return false;
-  }
-  items = clone(draft);
-  const ok = store.set(STORE_KEY, items);
-  $("#adminNote").textContent = ok ? "✅ تم الحفظ على هذا الجهاز." : "المتصفح يمنع الحفظ. استعمل «تصدير JSON» حتى لا تضيع التعديلات.";
-  refresh();
-  return true;
-}
-
-$("#adminBtn").onclick = () => {
-  draft = clone(items);
-  renderAdmin();
-  $("#adminNote").textContent = "";
-  $("#exportBox").hidden = true;
-  $("#adminDlg").showModal();
-};
 
 $("#adminList").addEventListener("input", e => {
   const box = e.target.closest("[data-n]");
@@ -607,7 +611,7 @@ $("#adminList").addEventListener("input", e => {
           : f === "price" ? (e.target.value === "" ? NaN : Number(e.target.value))
           : e.target.value.trim();
   draft[box.dataset.n][f] = v;
-  $("#adminNote").textContent = "لديك تعديلات غير محفوظة.";
+  $("#adminNote").textContent = "اضغط «حفظ ونشر» عند الانتهاء.";
 });
 
 $("#adminList").addEventListener("click", e => {
@@ -615,7 +619,7 @@ $("#adminList").addEventListener("click", e => {
   if (n === undefined || !confirm("حذف «" + draft[n].name + "»؟")) return;
   draft.splice(Number(n), 1);
   renderAdmin();
-  $("#adminNote").textContent = "اضغط «حفظ التعديلات» لتأكيد الحذف.";
+  $("#adminNote").textContent = "اضغط «حفظ ونشر» لتأكيد الحذف.";
 });
 
 $("#addForm").addEventListener("submit", e => {

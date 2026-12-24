@@ -1,0 +1,64 @@
+[
+  {
+    "id": 1,
+    "name": "سلطة الأفوكادو",
+    "category": "مقبلات",
+    "price": 650,
+    "currency": "دج",
+    "description": "أفوكادو طازج مع طماطم كرزية وزيت زيتون وعصرة ليمون.",
+    "image": "",
+    "emoji": "🥑",
+    "glbUrl": "https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/main/Models/Avocado/glTF-Binary/Avocado.glb",
+    "usdzUrl": "",
+    "available": true
+  },
+  {
+    "id": 2,
+    "name": "برغر الدار",
+    "category": "أطباق رئيسية",
+    "price": 900,
+    "currency": "دج",
+    "description": "لحم بقري مشوي، جبن شيدر، خس وصلصة خاصة، يقدم مع البطاطا.",
+    "image": "",
+    "emoji": "🍔",
+    "glbUrl": "",
+    "usdzUrl": "",
+    "available": true
+  },
+  {
+    "id": 3,
+    "name": "مياه معدنية",
+    "category": "مشروبات",
+    "price": 80,
+    "currency": "دج",
+    "description": "قارورة مياه معدنية باردة.",
+    "image": "",
+    "emoji": "💧",
+    "glbUrl": "https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/main/Models/WaterBottle/glTF-Binary/WaterBottle.glb",
+    "usdzUrl": "",
+    "available": true
+  },
+  {
+    "id": 4,
+    "name": "كيكة الشوكولاتة",
+    "category": "حلويات",
+    "price": 450,
+    "currency": "دج",
+    "description": "كيكة دافئة بقلب شوكولاتة ذائب.",
+    "image": "",
+    "emoji": "🍰",
+    "glbUrl": "",
+    "usdzUrl": "",
+    "available": true
+  },
+  {
+    "id": 1798079001020,
+    "name": "شبس",
+    "category": "حلويات",
+    "price": 200,
+    "description": "",
+    "currency": "دج",
+    "emoji": "🍽️",
+    "available": true
+  }
+]

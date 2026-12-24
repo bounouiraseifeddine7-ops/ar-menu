@@ -31,6 +31,7 @@ header{background:linear-gradient(135deg,var(--primary),var(--primary-dark));col
 .logo img{width:100%;height:100%;object-fit:cover}
 .brand h1{font-size:1.3rem}
 .brand p{font-size:.85rem;opacity:.85}
+.admin-btn[hidden]{display:none}
 .admin-btn{margin-inline-start:auto;background:rgba(255,255,255,.18);color:#fff;padding:8px 12px;border-radius:12px;font-size:.8rem;flex:none}
 
 .tools{position:sticky;top:0;z-index:5;background:var(--bg);padding:10px 0;margin-top:-26px;border-radius:22px 22px 0 0}
@@ -54,6 +55,8 @@ header{background:linear-gradient(135deg,var(--primary),var(--primary-dark));col
 .btn-main{background:var(--primary);color:#fff}
 .btn-soft{background:var(--bg);border:1px solid var(--line)}
 .btn-wa{background:#128c4a;color:#fff;width:100%}
+.social{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin-top:28px}
+.social a{padding:9px 16px;border-radius:99px;border:1px solid var(--line);background:var(--card);color:var(--text);text-decoration:none}
 .empty{text-align:center;color:var(--muted);padding:40px 0;grid-column:1/-1}
 
 .cart-bar{position:fixed;inset-inline:14px;bottom:calc(14px + env(safe-area-inset-bottom));max-width:600px;margin:auto;background:var(--text);color:#fff;padding:15px 18px;border-radius:16px;display:flex;justify-content:space-between;z-index:6;box-shadow:0 10px 30px rgba(0,0,0,.25)}
@@ -65,6 +68,8 @@ dialog{border:0;border-radius:22px;padding:0;width:min(560px,calc(100% - 20px));
 dialog::backdrop{background:rgba(0,0,0,.55)}
 .d-head{position:sticky;top:0;background:var(--card);display:flex;justify-content:space-between;align-items:center;padding:12px 16px;border-bottom:1px solid var(--line);z-index:2}
 .close{font-size:1.2rem;width:38px;height:38px;border-radius:50%;background:var(--bg)}
+video{width:100%;max-height:60vh;border-radius:var(--radius);background:#000}
+input[type=file]{font-size:.8rem}
 .d-body{padding:16px;display:flex;flex-direction:column;gap:12px}
 
 .viewer{position:relative;height:min(52vh,420px);background:radial-gradient(circle,#fff,var(--line));border-radius:var(--radius);overflow:hidden}
@@ -117,6 +122,8 @@ summary{cursor:pointer;font-weight:700}
   <section class="grid" id="grid"></section>
 </main>
 
+<footer class="wrap social" id="social"></footer>
+
 <button class="cart-bar" id="cartBar" hidden></button>
 <div class="toast" id="toast" role="status"></div>
 
@@ -128,6 +135,12 @@ summary{cursor:pointer;font-weight:700}
     <div class="note" id="arNote"></div>
     <p class="desc" id="arDesc"></p>
   </div>
+</dialog>
+
+<!-- نافذة الفيديو -->
+<dialog id="videoDlg">
+  <div class="d-head"><h2 id="videoTitle"></h2><button class="close" data-close aria-label="إغلاق">✕</button></div>
+  <div class="d-body"><video id="video" controls playsinline preload="metadata"></video><div class="note" id="videoNote"></div></div>
 </dialog>
 
 <!-- نافذة السلة -->
@@ -147,7 +160,7 @@ summary{cursor:pointer;font-weight:700}
 <dialog id="adminDlg">
   <div class="d-head"><h2>إدارة القائمة</h2><button class="close" data-close aria-label="إغلاق">✕</button></div>
   <div class="d-body">
-    <div class="note">التعديلات تُحفظ <b>على هذا الجهاز فقط</b>. لتظهر لكل الزبائن: اضغط «تصدير JSON» والصق الناتج مكان مصفوفة MENU_ITEMS في الملف ثم أعد رفعه.</div>
+    <div class="note">«حفظ» = معاينة على هاتفك فقط. «نشر للجميع» = يظهر لكل الزبائن خلال دقيقة أو دقيقتين.</div>
     <details>
       <summary>➕ إضافة عنصر جديد</summary>
       <form id="addForm">
@@ -158,17 +171,25 @@ summary{cursor:pointer;font-weight:700}
         <input class="field" name="image" dir="ltr" placeholder="رابط الصورة">
         <input class="field" name="glbUrl" dir="ltr" placeholder="رابط GLB">
         <input class="field" name="usdzUrl" dir="ltr" placeholder="رابط USDZ">
+        <input class="field" name="video" dir="ltr" placeholder="رابط الفيديو">
         <button class="btn btn-main" type="submit">إضافة</button>
       </form>
     </details>
     <div id="adminList" class="d-body" style="padding:0"></div>
     <div class="note" id="adminNote"></div>
+    <details>
+      <summary>🔑 مفتاح النشر</summary>
+      <input class="field" id="token" type="password" dir="ltr" autocomplete="off" placeholder="github_pat_...">
+      <p class="desc">مفتاح GitHub خاص بهذا المستودع فقط. يُحفظ في هذا الهاتف، فلا تكتبه في جهاز غيرك.</p>
+      <button class="danger" id="forgetBtn">نسيان المفتاح</button>
+    </details>
+    <button class="btn btn-wa" id="publishBtn">🚀 نشر للجميع</button>
     <div class="actions">
       <button class="btn btn-main" id="saveBtn">حفظ التعديلات</button>
       <button class="btn btn-soft" id="exportBtn">تصدير JSON</button>
     </div>
     <textarea class="field" id="exportBox" rows="8" dir="ltr" readonly hidden></textarea>
-    <button class="danger" id="resetBtn">استرجاع القائمة الأصلية</button>
+    <button class="danger" id="resetBtn">التراجع إلى القائمة المنشورة</button>
   </div>
 </dialog>
 
@@ -178,14 +199,26 @@ const SHOP = {
   name: "مطعم الذوّاقة",                 // ✏️ اسم المحل
   slogan: "شاهد طبقك على طاولتك قبل أن تطلبه", // ✏️ الشعار النصي
   logo: "🍽️",                           // ✏️ إيموجي أو رابط صورة الشعار مثل "logo.png"
-  whatsapp: "213000000000",              // ✏️ رقم واتساب بالصيغة الدولية بدون + أو أصفار البداية
+  whatsapp: "213777583844",              // ✏️ رقم واتساب بالصيغة الدولية بدون + أو أصفار البداية
   currency: "دج",                        // ✏️ العملة الافتراضية للعناصر الجديدة
-  showAdminButton: true                  // ✏️ اجعلها false لإخفاء زر الإدارة عن الزبائن
+  // ✏️ مستودع هذا الزبون على GitHub (لزر «نشر للجميع» ورفع الملفات)
+  github: { owner: "bounouiraseifeddine7-ops", repo: "ar-menu", branch: "main" },
+  showAdminButton: false,                // زر الإدارة مخفي عن الزبائن، ويظهر بإضافة ?admin=1 للرابط
+  // ✏️ روابط التواصل: الصق الرابط الكامل، واترك الفارغ "" فلا يظهر
+  social: {
+    instagram: "",                       // مثل https://instagram.com/اسم_الصفحة
+    facebook: "",
+    tiktok: "",
+    maps: "",                            // رابط الموقع على خرائط Google
+    phone: ""                            // رقم الاتصال مثل 0550000000
+  }
 };
 
 /* ==================== ✏️ القائمة وروابط نماذج 3D ====================
    glbUrl : للأندرويد والمعاينة 3D  |  usdzUrl : للآيفون (اختياري)
    image  : رابط صورة، وإن تُرك فارغاً تُرسم صورة بديلة تلقائياً
+   video  : رابط فيديو قصير للطبق (mp4) — اختياري
+   ملاحظة: إذا وُجد ملف menu.json بجانب index.html (ينشئه زر «نشر للجميع») فهو الذي يُعرض
    النماذج الحالية (أفوكادو وقارورة) للتجربة فقط: استبدلها بنماذج أطباق المحل */
 const MENU_ITEMS = [
   { id: 1, name: "سلطة الأفوكادو", category: "مقبلات", price: 650, currency: "دج",
@@ -212,19 +245,36 @@ const clone = o => JSON.parse(JSON.stringify(o));
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const money = (n, c) => Number(n).toLocaleString("en-US") + " " + (c || SHOP.currency);
 
-/* مفتاح الحفظ يتغير إذا عدّلت القائمة في الكود، فلا تطغى البيانات القديمة على الجديدة */
-const hash = [...(SHOP.name + JSON.stringify(MENU_ITEMS))].reduce((h, c) => (h * 31 + c.charCodeAt(0)) | 0, 0);
-const STORE_KEY = "arMenu_" + hash;
-
 const store = {
   get(k){ try{ return JSON.parse(localStorage.getItem(k)); }catch(e){ return null; } },
   set(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); return true; }catch(e){ return false; } }
 };
+const isAdmin = SHOP.showAdminButton || new URLSearchParams(location.search).get("admin") === "1";
+const KEY = "arMenu_" + SHOP.github.repo + "_" + SHOP.name;
+const TOKEN_KEY = KEY + "_token";
 
-const saved = store.get(STORE_KEY);
-let items = Array.isArray(saved) ? saved : clone(MENU_ITEMS);
+let published = clone(MENU_ITEMS);   // ما يراه الزبون
+let items = clone(published);
+let STORE_KEY = KEY;
+
+/* مسودة المالك تظهر له وحده، وتُهمل إذا تغيرت القائمة المنشورة */
+function applyData(){
+  const hash = [...JSON.stringify(published)].reduce((h, c) => (h * 31 + c.charCodeAt(0)) | 0, 0);
+  STORE_KEY = KEY + "_" + hash;
+  const saved = isAdmin ? store.get(STORE_KEY) : null;
+  items = Array.isArray(saved) ? saved : clone(published);
+}
+
+async function loadPublished(){
+  try{
+    const r = await fetch("menu.json", { cache: "no-store" });
+    if (!r.ok) return;
+    const data = await r.json();
+    if (Array.isArray(data)) published = data;
+  }catch(e){ /* لا يوجد menu.json: نعرض القائمة المدمجة */ }
+}
 let draft = [];
-let cart = store.get(STORE_KEY + "_cart") || {};
+let cart = store.get(KEY + "_cart") || {};
 let activeCat = "الكل";
 
 /* صورة بديلة مرسومة داخل الكود */
@@ -259,7 +309,13 @@ function renderHeader(){
   $("#shopSlogan").textContent = SHOP.slogan;
   const isImage = /\.(png|jpe?g|svg|webp)(\?.*)?$|^https?:|^data:/i.test(SHOP.logo);
   $("#logo").innerHTML = isImage ? `<img src="${esc(SHOP.logo)}" alt="">` : esc(SHOP.logo);
-  $("#adminBtn").hidden = !SHOP.showAdminButton;
+  $("#adminBtn").hidden = !isAdmin;
+  const labels = { instagram: "📸 إنستغرام", facebook: "👍 فيسبوك", tiktok: "🎵 تيك توك", maps: "📍 موقعنا", phone: "📞 اتصل بنا" };
+  $("#social").innerHTML = Object.entries(SHOP.social)
+    .map(([k, v]) => {
+      const url = k === "phone" && v ? "tel:" + v.replace(/[^\d+]/g, "") : v.trim();
+      return /^(https:\/\/|tel:)/.test(url) ? `<a href="${esc(url)}" target="_blank" rel="noopener">${labels[k]}</a>` : "";
+    }).join("");
 }
 
 function renderCats(){
@@ -283,6 +339,7 @@ function renderGrid(){
         <div class="row"><h3>${esc(i.name)}</h3><span class="price">${esc(money(i.price, i.currency))}</span></div>
         <p class="desc">${esc(i.description)}</p>
         ${i.available ? "" : '<span class="badge">غير متوفر حالياً</span>'}
+        ${i.video ? `<button class="btn btn-soft" data-video="${esc(i.id)}">▶️ شاهد الفيديو</button>` : ""}
         <div class="actions">
           <button class="btn btn-soft" data-ar="${esc(i.id)}">📱 عرض في AR</button>
           <button class="btn btn-main" data-add="${esc(i.id)}" ${i.available ? "" : "disabled"}>+ أضف</button>
@@ -321,7 +378,7 @@ function renderCart(){
 function changeQty(id, delta){
   cart[id] = Math.min(99, (cart[id] || 0) + delta);
   if (cart[id] <= 0) delete cart[id];
-  store.set(STORE_KEY + "_cart", cart);
+  store.set(KEY + "_cart", cart);
   renderCart();
 }
 
@@ -403,24 +460,128 @@ function openAR(id){
 
 $("#arDlg").addEventListener("close", () => { clearTimeout(arTimer); $("#viewer").innerHTML = ""; });
 
+/* ---------- الفيديو ---------- */
+function openVideo(id){
+  const item = items.find(i => String(i.id) === id);
+  if (!item) return;
+  const v = $("#video");
+  $("#videoTitle").textContent = item.name;
+  $("#videoNote").textContent = "";
+  v.onerror = () => { $("#videoNote").textContent = "تعذر تشغيل الفيديو. إذا رُفع للتو فانتظر دقيقتين."; };
+  v.src = item.video;
+  $("#videoDlg").showModal();
+  v.play().catch(() => {});
+}
+$("#videoDlg").addEventListener("close", () => { const v = $("#video"); v.onerror = null; v.pause(); v.removeAttribute("src"); v.load(); });
+
 /* ---------- لوحة الإدارة ---------- */
 function renderAdmin(){
   $("#adminList").innerHTML = draft.map((i, n) => `
     <div class="a-item" data-n="${n}">
       <b>${esc(i.name)}</b>
+      <label>اسم الطبق<input class="field" data-f="name" value="${esc(i.name)}"></label>
+      <label>التصنيف<input class="field" data-f="category" value="${esc(i.category)}"></label>
+      <label>الوصف<textarea class="field" rows="2" data-f="description">${esc(i.description)}</textarea></label>
+      <label>رابط الصورة<input class="field" dir="ltr" data-f="image" value="${esc(i.image)}"></label>
       <label>السعر (${esc(i.currency)})<input class="field" type="number" min="0" step="any" inputmode="decimal" data-f="price" value="${esc(i.price)}"></label>
       <label>رابط GLB<input class="field" dir="ltr" data-f="glbUrl" value="${esc(i.glbUrl)}"></label>
       <label>رابط USDZ<input class="field" dir="ltr" data-f="usdzUrl" value="${esc(i.usdzUrl)}"></label>
+      <label>رابط الفيديو<input class="field" dir="ltr" data-f="video" value="${esc(i.video)}"></label>
+      <label>📷 رفع صورة<input class="field" type="file" accept="image/*" data-up="image"></label>
+      <label>🎬 تصوير أو رفع فيديو<input class="field" type="file" accept="video/mp4,video/webm,video/*" data-up="video"></label>
+      <label>🧊 رفع نموذج GLB<input class="field" type="file" accept=".glb" data-up="glbUrl"></label>
       <label class="check"><input type="checkbox" data-f="available" ${i.available ? "checked" : ""}> متوفر</label>
       <button class="danger" data-del="${n}">حذف العنصر</button>
     </div>`).join("");
 }
+
+/* ---------- النشر والرفع عبر GitHub ---------- */
+const note = m => { $("#adminNote").textContent = m; $("#adminNote").scrollIntoView({ block: "nearest" }); };
+
+const toBase64 = blob => new Promise((ok, fail) => {
+  const r = new FileReader();
+  r.onload = () => ok(String(r.result).split(",")[1]);
+  r.onerror = fail;
+  r.readAsDataURL(blob);
+});
+
+async function gh(path, options = {}){
+  const token = $("#token").value.trim();
+  if (!token) throw new Error("أدخل مفتاح النشر أولاً (🔑).");
+  const { owner, repo } = SHOP.github;
+  const r = await fetch(`https://api.github.com/repos/${owner}/${repo}/contents/${path}`, {
+    ...options,
+    cache: "no-store",
+    headers: { Authorization: "Bearer " + token, Accept: "application/vnd.github+json" }
+  });
+  if (r.status === 404 && !options.method) return null;
+  if (!r.ok){
+    const why = { 401: "المفتاح خاطئ أو منتهي.", 403: "المفتاح لا يملك صلاحية الكتابة.", 404: "المستودع غير موجود أو المفتاح لا يشمله.", 409: "حدث تعارض، أعد المحاولة." };
+    throw new Error(why[r.status] || "خطأ من GitHub: " + r.status);
+  }
+  store.set(TOKEN_KEY, token);
+  return r.json();
+}
+
+async function putFile(path, blob){
+  const old = await gh(path + "?ref=" + SHOP.github.branch);
+  await gh(path, { method: "PUT", body: JSON.stringify({
+    message: "تحديث " + path, branch: SHOP.github.branch,
+    content: await toBase64(blob), ...(old ? { sha: old.sha } : {})
+  }) });
+}
+
+let busy = false;
+async function task(fn){
+  if (busy) return note("انتظر حتى تنتهي العملية الحالية.");
+  busy = true; $("#publishBtn").disabled = true;
+  try{ await fn(); }
+  catch(e){ note("❌ " + (e instanceof TypeError ? "تعذر الاتصال. تحقق من الإنترنت." : e.message)); }
+  finally{ busy = false; $("#publishBtn").disabled = false; }
+}
+
+$("#token").value = store.get(TOKEN_KEY) || "";
+$("#forgetBtn").onclick = () => {
+  try{ localStorage.removeItem(TOKEN_KEY); }catch(e){}
+  $("#token").value = "";
+  note("تم حذف المفتاح من هذا الهاتف.");
+};
+
+$("#publishBtn").onclick = () => task(async () => {
+  if (!commit()) return;
+  note("⏳ جارٍ النشر...");
+  const data = clone(items);
+  await putFile("menu.json", new Blob([JSON.stringify(data, null, 2)]));
+  published = data;
+  applyData();
+  note("✅ تم النشر. يظهر للزبائن خلال دقيقة أو دقيقتين.");
+});
+
+$("#adminList").addEventListener("change", e => {
+  const field = e.target.dataset.up, file = e.target.files && e.target.files[0];
+  if (!field || !file) return;
+  const item = draft[e.target.closest("[data-n]").dataset.n];
+  task(async () => {
+    if (file.size > 25 * 1024 * 1024) throw new Error("الملف أكبر من 25 ميغابايت. صوّر فيديو أقصر (10 ثوانٍ).");
+    const ext = (file.name.split(".").pop() || "bin").toLowerCase().replace(/[^a-z0-9]/g, "");
+    const path = `media/${Date.now()}.${ext}`;
+    note("⏳ جارٍ رفع الملف...");
+    await putFile(path, file);
+    item[field] = path;
+    renderAdmin();
+    note("✅ رُفع الملف. اضغط «نشر للجميع» ليظهر في القائمة.");
+  });
+});
 
 function refresh(){ renderCats(); renderGrid(); renderCart(); }
 
 function commit(){
   if (draft.some(i => !Number.isFinite(i.price) || i.price < 0)){
     $("#adminNote").textContent = "تأكد من أن كل الأسعار أرقام صحيحة.";
+    return false;
+  }
+  if (draft.some(i => !i.name || !i.category)){
+    $("#adminNote").textContent = "اسم الطبق والتصنيف مطلوبان لكل عنصر.";
     return false;
   }
   items = clone(draft);
@@ -486,10 +647,10 @@ $("#exportBtn").onclick = async () => {
 $("#resetBtn").onclick = () => {
   if (!confirm("سيتم حذف كل تعديلاتك المحفوظة. متابعة؟")) return;
   try{ localStorage.removeItem(STORE_KEY); }catch(e){}
-  items = clone(MENU_ITEMS);
+  items = clone(published);
   draft = clone(items);
   renderAdmin(); refresh();
-  $("#adminNote").textContent = "تم استرجاع القائمة الأصلية.";
+  $("#adminNote").textContent = "تم التراجع إلى القائمة المنشورة.";
 };
 
 /* ---------- الأحداث العامة ---------- */
@@ -502,6 +663,7 @@ $("#grid").addEventListener("click", e => {
   const b = e.target.closest("button");
   if (!b) return;
   if (b.dataset.ar) openAR(b.dataset.ar);
+  if (b.dataset.video) openVideo(b.dataset.video);
   if (b.dataset.add){ changeQty(b.dataset.add, 1); toast("✓ أُضيف إلى السلة"); }
 });
 $("#cartLines").addEventListener("click", e => {
@@ -520,7 +682,7 @@ document.querySelectorAll("dialog").forEach(d => {
 $("#table").value = new URLSearchParams(location.search).get("table") || "";
 
 renderHeader();
-refresh();
+loadPublished().then(() => { applyData(); refresh(); });
 </script>
 </body>
 </html>
